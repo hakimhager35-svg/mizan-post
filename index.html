@@ -128,10 +128,11 @@
           text('✆', 12)                                                     // phone mark
         ];
         const confetti = ["#F4C542", "#8E7CC3", "#E86A5A", "#4FA3D1", "#7BC47F", "#F2A6C0"];
+        window.__PLATFORM_ICONS = ICONS;
         const strip = document.getElementById("marks-strip");
         if (strip) ICONS.forEach((ic) => { const el2 = document.createElement("span"); el2.className = "strip-mark"; el2.innerHTML = ic; strip.appendChild(el2); });
         const deco = document.getElementById("deco");
-        const spots = [[3, 8], [95, 6], [97, 22], [2, 24], [96, 44], [3, 46], [95, 64], [4, 66], [96, 82], [3, 84], [50, 96]];
+        const spots = [[1.5, 9], [96.5, 7], [97, 24], [1, 27], [96.5, 43], [1.5, 46], [97, 62], [1, 65], [96.5, 80], [1.5, 83], [50, 97]];
         ICONS.forEach((ic, i) => {
           const spot = spots[i % spots.length];
           const node = document.createElement("span");
@@ -151,6 +152,40 @@
           bit.style.opacity = (0.18 + Math.random() * 0.3).toFixed(2);
           deco.appendChild(bit);
         }
+      })();
+    </script>
+
+    <script>
+      // فقاعات أيقونات بتطلع من الزرار لما تدوسي تحليل
+      (function () {
+        const btn = document.getElementById("weigh-btn");
+        if (!btn) return;
+        const layer = document.createElement("div");
+        layer.className = "burst-layer";
+        document.body.appendChild(layer);
+        btn.addEventListener("click", () => {
+          const icons = window.__PLATFORM_ICONS || [];
+          if (!icons.length) return;
+          const r = btn.getBoundingClientRect();
+          const cx = r.left + r.width / 2;
+          const cy = r.top + r.height / 2;
+          const n = Math.min(9, icons.length);
+          for (let i = 0; i < n; i++) {
+            const b = document.createElement("span");
+            b.className = "bubble";
+            b.innerHTML = icons[i % icons.length];
+            const spread = 150;
+            const ang = (-90 + (i - (n - 1) / 2) * (spread / (n - 1))) * Math.PI / 180;
+            const dist = 62 + (i % 3) * 22;
+            b.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
+            b.style.setProperty("--dy", Math.round(Math.sin(ang) * dist) + "px");
+            b.style.left = cx + "px";
+            b.style.top = cy + "px";
+            b.style.animationDelay = i * 22 + "ms";
+            layer.appendChild(b);
+            setTimeout(() => b.remove(), 1200);
+          }
+        }, { passive: true });
       })();
     </script>
   </body>
