@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F7FAF2" />
+    <meta name="description" content="ميزان البوست - اعرفي نسبة المعلومة والعاطفة قبل النشر" />
+    <title>ميزان البوست</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="min-h-screen bg-[#F7FAF2] px-4 py-8 pb-28 text-[#1F2A24] sm:py-12 sm:pb-16">
+      <div class="mx-auto w-full max-w-[720px]">
+        <header class="mb-7">
+          <p class="mb-3 text-xs font-semibold tracking-[0.12em] text-[#14624E]">تحليل عربي · قبل النشر</p>
+          <h1 class="font-arabic text-[30px] font-bold leading-[1.25] text-[#1F2A24] sm:text-[34px]">ميزان البوست</h1>
+          <p class="mt-3 max-w-[620px] text-[15px] leading-[1.9] text-[#5B6B62]">
+            تلزقي البوست قبل ما تنزليه، وتشوفي نسبة المعلومة للعاطفة.
+          </p>
+        </header>
+
+        <section class="mb-5 rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6">
+          <label class="mb-2 block text-sm font-semibold text-[#1F2A24]" for="post-text">نص البوست</label>
+          <textarea
+            id="post-text"
+            placeholder="الزقي البوست هنا..."
+            class="min-h-[180px] w-full resize-y rounded-[10px] border border-[#DED6C8] bg-white px-4 py-3 text-right text-[15px] leading-[1.9] text-[#1F2A24] placeholder:text-[#849188] focus:border-[#14624E] focus:outline-none focus:ring-1 focus:ring-[#14624E]"
+          ></textarea>
+          <p class="mt-2 font-mono text-xs text-[#5B6B62]"><span id="word-count">0 كلمة</span></p>
+          <button
+            id="weigh-btn"
+            type="button"
+            disabled
+            class="mt-4 h-12 w-full rounded-[10px] border border-[#24E146] bg-[#24E146] px-4 text-base font-semibold text-[#12311E] transition hover:border-[#1BC53D] hover:bg-[#1BC53D] disabled:cursor-not-allowed disabled:border-[#D9E7DA] disabled:bg-[#D9E7DA] disabled:text-[#7B897F]"
+          >
+            اوزنه
+          </button>
+          <p id="hint" class="mt-2 text-xs text-[#B4762A]">اكتبي حاجة الأول</p>
+          <p id="status" class="mt-2 text-xs text-[#5B6B62]">بحمّل الموديل...</p>
+        </section>
+
+        <section
+          id="result"
+          class="mb-5 hidden rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6"
+          aria-live="polite"
+        >
+          <h2 class="mb-5 text-[24px] font-semibold leading-[1.4] text-[#1F2A24] sm:text-[28px]">
+            الميزان: <span id="verdict-value" style="color: #2f7d4f">0%</span> معلومة
+          </h2>
+          <div id="gauge" class="relative h-[14px] rounded-[7px] bg-[#EFE3E9]" aria-label="نسبة المعلومة">
+            <div id="bar-fill" class="absolute inset-y-0 right-0 rounded-[7px]" style="width: 0%; background-color: #2f7d4f"></div>
+            <div class="absolute -top-1 bottom-[-4px] w-[2px] bg-[#1F2A24]" style="right: 45%"></div>
+          </div>
+          <div class="mt-2 text-left text-[11px] text-[#5B6B62]">55% نقطة التوازن</div>
+          <div class="mt-2 flex justify-between text-[13px] text-[#5B6B62]">
+            <span>معلومة <strong id="info-num" class="font-mono text-[#1F2A24]">0%</strong></span>
+            <span>عاطفة <strong id="emotion-num" class="font-mono text-[#1F2A24]">0%</strong></span>
+            <span>مختلط <strong id="mixed-num" class="font-mono text-[#1F2A24]">0%</strong></span>
+          </div>
+          <p id="verdict-line" class="mt-4 text-[15px] font-semibold leading-[1.8]" style="color: #2f7d4f"></p>
+          <div id="warning" class="hidden"></div>
+          <div class="mt-6 grid grid-cols-4 gap-1 sm:gap-2">
+            <div id="cell-objective" class="px-1 text-center sm:px-2">
+              <div class="text-xs text-[#5B6B62] sm:text-[13px]">موضوعي</div>
+              <div class="mt-1 font-mono text-[17px] font-semibold text-[#1F2A24] sm:text-xl"><span class="cell-pct">0%</span></div>
+            </div>
+            <div id="cell-positive" class="border-r border-[#DED6C8] px-1 text-center sm:px-2">
+              <div class="text-xs text-[#5B6B62] sm:text-[13px]">إيجابي</div>
+              <div class="mt-1 font-mono text-[17px] font-semibold text-[#1F2A24] sm:text-xl"><span class="cell-pct">0%</span></div>
+            </div>
+            <div id="cell-negative" class="border-r border-[#DED6C8] px-1 text-center sm:px-2">
+              <div class="text-xs text-[#5B6B62] sm:text-[13px]">سلبي</div>
+              <div class="mt-1 font-mono text-[17px] font-semibold text-[#1F2A24] sm:text-xl"><span class="cell-pct">0%</span></div>
+            </div>
+            <div id="cell-mixed" class="border-r border-[#DED6C8] px-1 text-center sm:px-2">
+              <div class="text-xs text-[#5B6B62] sm:text-[13px]">مختلط</div>
+              <div class="mt-1 font-mono text-[17px] font-semibold text-[#1F2A24] sm:text-xl"><span class="cell-pct">0%</span></div>
+            </div>
+          </div>
+          <p class="mt-5 text-xs text-[#5B6B62]">
+            ثقة الموديل: <span id="confidence" class="font-mono">0%</span><span id="confidence-note"></span>
+          </p>
+        </section>
+
+        <section id="details" class="mb-5 hidden rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6">
+          <h2 class="mb-4 text-lg font-semibold text-[#1F2A24]">تفاصيل الاحتمالات</h2>
+          <div id="prob-rows" class="space-y-4"></div>
+        </section>
+
+        <section class="mb-8 rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6">
+          <h2 class="mb-4 text-lg font-semibold text-[#1F2A24]">جرّبي على 3 بوستات</h2>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <button
+              type="button"
+              data-example="الحجز متاح من يوم الأحد، وسعر التذكرة 150 جنيه للفرد."
+              class="min-h-10 rounded-[10px] border border-[#14624E] bg-transparent px-3 text-[13px] font-semibold text-[#14624E] transition hover:bg-[#E8F7E9]"
+            >
+              بوست فيه رقم
+            </button>
+            <button
+              type="button"
+              data-example="أنا مبسوطة أوي ومش مصدقة قد إيه الناس دي جميلة، بحبكم من قلبي!!!"
+              class="min-h-10 rounded-[10px] border border-[#14624E] bg-transparent px-3 text-[13px] font-semibold text-[#14624E] transition hover:bg-[#E8F7E9]"
+            >
+              بوست كله إحساس
+            </button>
+            <button
+              type="button"
+              data-example="خصم 20% على كل المنتجات لمدة ثلاثة أيام. اطلب الآن والتوصيل متاح لكل المحافظات."
+              class="min-h-10 rounded-[10px] border border-[#14624E] bg-transparent px-3 text-[13px] font-semibold text-[#14624E] transition hover:bg-[#E8F7E9]"
+            >
+              بوست إعلان
+            </button>
+          </div>
+        </section>
+
+        <footer class="border-t border-[#DED6C8] pt-5 text-center text-xs leading-[1.8] text-[#5B6B62]">
+          ميزان البوست · مشروع من بورتفوليو هاجر<br />
+          موديل مدرَّب على 9,694 تويتة عربية · شغال بالكامل جوه المتصفح
+        </footer>
+      </div>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
+    <script src="tok.js"></script>
+    
+    <script src="app.js"></script>
+  </body>
+</html>
