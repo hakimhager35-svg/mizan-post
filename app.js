@@ -199,10 +199,10 @@ const COPY = {
   ar: {
     dir: "rtl", lang: "ar",
     eyebrow: "تحليل عربي · قبل النشر",
-    intro: "تلزقي البوست أو المقال قبل ما تنزليه، وتشوفي نسبة المعلومة للعاطفة.",
+    intro: "قيّم مشاعر ونية أي محتوى في ثوانٍ",
     inputLabel: "النص",
     placeholder: "الزقي البوست هنا...",
-    button: "اوزنه",
+    button: "تحليل البوست",
     busy: "بحسب...",
     hint: "اكتبي حاجة الأول",
     loading: "بحمّل الموديل...",
@@ -245,11 +245,11 @@ const COPY = {
   en: {
     dir: "ltr", lang: "en",
     eyebrow: "ARABIC ANALYSIS · BEFORE YOU POST",
-    intro: "Paste a post or an article before you publish it, and see how much of it is information and how much is emotion.",
+    intro: "Evaluate sentiment and intent of any content in seconds",
     inputLabel: "Your text",
     placeholder: "Paste your post here...",
-    button: "Weigh it",
-    busy: "Scoring...",
+    button: "Analyze",
+    busy: "Analyzing...",
     hint: "Type something first",
     loading: "Loading the model...",
     ready: "Model ready",
@@ -300,19 +300,21 @@ let lastResult = null;
 
 function setBusy(busy) {
   button.disabled = busy || !textarea.value.trim() || !session;
-  button.textContent = busy ? t().busy : t().button;
+  const label = el("analyze-label");
+  if (label) label.textContent = busy ? t().busy : t().button;
 }
 
 function applyLang() {
   const c = t();
   document.documentElement.lang = c.lang;
   document.documentElement.dir = c.dir;
-  el("eyebrow").textContent = c.eyebrow;
   el("intro").textContent = c.intro;
   el("input-label").textContent = c.inputLabel;
   textarea.placeholder = c.placeholder;
   el("hint").textContent = c.hint;
+  el("headline-label").textContent = c.headline;
   el("headline-unit").textContent = c.headlineUnit;
+  el("analyze-label").textContent = c.button;
   el("threshold-note").textContent = c.threshold;
   el("lbl-info").textContent = c.info;
   el("lbl-emotion").textContent = c.emotion;
@@ -321,7 +323,6 @@ function applyLang() {
   el("sentences-title").textContent = c.sentencesTitle;
   el("sentences-sub").textContent = c.sentencesSub;
   el("details-title").textContent = c.detailsTitle;
-  el("examples-title").textContent = c.examplesTitle;
   el("footer-line1").textContent = c.footer1;
   el("footer-line2").textContent = c.footer2;
   document.querySelectorAll("[data-cell-label]").forEach((node) => {
@@ -366,9 +367,7 @@ function render(data) {
   const warning = el("warning");
   if (data.verdict === "emotional" || data.verdict === "warm") {
     warning.textContent = c.warnings[data.verdict];
-    warning.className = data.verdict === "emotional"
-      ? "mt-4 rounded-[10px] border border-[#E5BDB7] bg-[#FBEDEC] px-3.5 py-3 text-sm leading-[1.8] text-[#A63D2F]"
-      : "mt-4 rounded-[10px] border border-[#E8D3AE] bg-[#FBF4E8] px-3.5 py-3 text-sm leading-[1.8] text-[#B4762A]";
+    warning.className = data.verdict === "emotional" ? "warn warn-hot" : "warn warn-warm";
   } else {
     warning.textContent = "";
     warning.className = "hidden";
@@ -380,7 +379,8 @@ function render(data) {
   });
 
   el("confidence").textContent = data.confidence + "%";
-  el("confidence").className = "font-mono" + (data.confidence < 50 ? " text-[#B4762A]" : "");
+  el("confidence").className = "mono";
+  el("confidence").style.color = data.confidence < 50 ? "#B4762A" : "";
   el("confidence-note").textContent = data.confidence < 50 ? c.confNote : "";
 
   const longNote = el("long-note");
@@ -397,15 +397,13 @@ function render(data) {
     data.sentences.forEach((s, i) => {
       const row = document.createElement("div");
       const colour = s.info >= 55 ? "#2F7D4F" : s.info >= 35 ? "#B4762A" : "#A63D2F";
-      row.className = "rounded-[10px] border border-[#EFE6D8] p-3";
+      row.className = "s-row";
       row.innerHTML =
-        '<div class="mb-1 flex items-baseline justify-between gap-2">' +
-        '<span class="text-[11px] text-[#849188] font-mono">' + (i + 1) + "</span>" +
-        '<span class="font-mono text-[12px] font-semibold" style="color:' + colour + '">' +
-        s.info + "% " + c.sentenceInfo + "</span></div>" +
-        '<p class="mb-2 text-[13px] leading-[1.8] text-[#1F2A24]">' + escapeHtml(s.text) + "</p>" +
-        '<div class="h-1.5 overflow-hidden rounded-[4px] bg-[#EFE3E9]">' +
-        '<div class="h-full rounded-[4px]" style="width:' + s.info + "%;background-color:" + colour + '"></div></div>';
+        '<div class="s-head">' +
+        '<span class="s-num">' + (i + 1) + "</span>" +
+        '<span class="s-score" style="color:' + colour + '">' + s.info + "% " + c.sentenceInfo + "</span></div>" +
+        '<p class="s-text">' + escapeHtml(s.text) + "</p>" +
+        '<div class="s-bar"><div style="width:' + s.info + "%;background-color:" + colour + '"></div></div>';
       rows.appendChild(row);
     });
   } else {
@@ -417,11 +415,8 @@ function render(data) {
   ["objective", "positive", "negative", "mixed"].forEach((k) => {
     const row = document.createElement("div");
     row.innerHTML =
-      '<div class="mb-1.5 flex justify-between text-[13px] text-[#5B6B62]">' +
-      "<span>" + c.cells[k] + "</span>" +
-      '<span class="font-mono text-[#1F2A24]">' + p[k] + "%</span></div>" +
-      '<div class="h-2 overflow-hidden rounded-[6px] bg-[#EFE3E9]">' +
-      '<div class="h-full rounded-[6px] bg-[#24E146]" style="width:' + p[k] + '%"></div></div>';
+      '<div class="p-row-head"><span>' + c.cells[k] + "</span><span>" + p[k] + "%</span></div>" +
+      '<div class="p-bar"><div style="width:' + p[k] + '%"></div></div>';
     probRows.appendChild(row);
   });
 
