@@ -5,3 +5,13 @@
 /* بادج Bolt ميحطش على الفوتر على الموبايل */
 body { padding-bottom: 8px; }
 @media (max-width: 480px) { main { padding-bottom: 7rem !important; } }
+
+/* ---- Content Analysis page rules (not from Tailwind) ---- */
+.hidden { display: none !important; }
+.lang-btn { color: #5B6B62; background: transparent; }
+.lang-btn.is-active { color: #12311E; background: #24E146; }
+html[dir="ltr"] #post-text { text-align: left; }
+html[dir="ltr"] .text-right { text-align: left; }
+/* keep the footer clear of the Bolt badge on a phone */
+body { padding-bottom: 8px; }
+@media (max-width: 480px) { main { padding-bottom: 7rem !important; } }
