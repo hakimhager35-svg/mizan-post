@@ -187,6 +187,11 @@ function toPercents(probabilities) {
   };
 }
 
+function cssColor(name, fallback) {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  return v || fallback;
+}
+
 function verdictKey(p) {
   if (p.mixed >= 50) return "mixed";
   if (p.info >= 55) return "balanced";
@@ -396,7 +401,7 @@ function render(data) {
     card.classList.remove("hidden");
     data.sentences.forEach((s, i) => {
       const row = document.createElement("div");
-      const colour = s.info >= 55 ? "#2F7D4F" : s.info >= 35 ? "#B4762A" : "#A63D2F";
+      const colour = s.info >= 55 ? cssColor("--good", "#2F7D4F") : s.info >= 35 ? cssColor("--warm", "#B4762A") : cssColor("--hot", "#A63D2F");
       row.className = "s-row";
       row.innerHTML =
         '<div class="s-head">' +
@@ -443,7 +448,7 @@ async function weigh(text) {
     const overall = meanProbabilities(scored);
     const percents = toPercents(overall);
     const key = verdictKey(percents);
-    const colour = key === "balanced" ? "#2F7D4F" : key === "mixed" || key === "warm" ? "#B4762A" : "#A63D2F";
+    const colour = key === "balanced" ? cssColor("--good", "#2F7D4F") : (key === "mixed" || key === "warm") ? cssColor("--warm", "#B4762A") : cssColor("--hot", "#A63D2F");
     const confidence = Math.round(Math.max(overall.objective, overall.positive, overall.negative, overall.mixed) * 100);
     lastResult = {
       percents, verdict: key, color: colour, confidence,
