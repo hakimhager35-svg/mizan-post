@@ -3,116 +3,152 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F7FAF2" />
-    <meta name="description" content="Content Analysis — balance of information and emotion in Arabic text" />
+    <meta name="theme-color" content="#FBF9F1" />
+    <meta name="description" content="Content Analysis — evaluate sentiment and intent of any content in seconds" />
     <title>Content Analysis</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <main class="min-h-screen bg-[#F7FAF2] px-4 py-8 pb-28 text-[#1F2A24] sm:py-12 sm:pb-16">
-      <div class="mx-auto w-full max-w-[720px]">
-        <header class="mb-7">
-          <div class="mb-3 flex items-start justify-between gap-3">
-            <p id="eyebrow" class="text-xs font-semibold tracking-[0.12em] text-[#14624E]">تحليل عربي · قبل النشر</p>
-            <div class="flex shrink-0 items-center gap-1 rounded-full border border-[#DED6C8] bg-white p-1" role="group" aria-label="Language">
-              <button type="button" data-lang="ar" class="lang-btn is-active rounded-full px-2.5 py-1 text-xs font-semibold">عربي</button>
-              <button type="button" data-lang="en" class="lang-btn rounded-full px-2.5 py-1 text-xs font-semibold">EN</button>
-            </div>
+    <div class="deco" aria-hidden="true" id="deco"></div>
+
+    <main class="shell">
+      <section class="card">
+        <div class="card-top">
+          <div class="lang-switch" role="group" aria-label="Language">
+            <button type="button" data-lang="ar" class="lang-btn">عربي</button>
+            <button type="button" data-lang="en" class="lang-btn">EN</button>
           </div>
-          <h1 class="font-arabic text-[30px] font-bold leading-[1.25] text-[#1F2A24] sm:text-[34px]" dir="ltr">Content Analysis</h1>
-          <p id="intro" class="mt-3 max-w-[620px] text-[15px] leading-[1.9] text-[#5B6B62]">
-            تلزقي البوست أو المقال قبل ما تنزليه، وتشوفي نسبة المعلومة للعاطفة.
-          </p>
-        </header>
+        </div>
 
-        <section class="mb-5 rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6">
-          <label id="input-label" class="mb-2 block text-sm font-semibold text-[#1F2A24]" for="post-text">نص البوست</label>
-          <textarea
-            id="post-text"
-            placeholder="الزقي البوست هنا..."
-            class="min-h-[180px] w-full resize-y rounded-[10px] border border-[#DED6C8] bg-white px-4 py-3 text-[15px] leading-[1.9] text-[#1F2A24] placeholder:text-[#849188] focus:border-[#14624E] focus:outline-none focus:ring-1 focus:ring-[#14624E]"
-          ></textarea>
-          <p class="mt-2 font-mono text-xs text-[#5B6B62]"><span id="word-count">0 كلمة</span></p>
-          <button
-            id="weigh-btn"
-            type="button"
-            disabled
-            class="mt-4 h-12 w-full rounded-[10px] border border-[#24E146] bg-[#24E146] px-4 text-base font-semibold text-[#12311E] transition hover:border-[#1BC53D] hover:bg-[#1BC53D] disabled:cursor-not-allowed disabled:border-[#D9E7DA] disabled:bg-[#D9E7DA] disabled:text-[#7B897F]"
-          >
-            اوزنه
-          </button>
-          <p id="hint" class="mt-2 text-xs text-[#B4762A]">اكتبي حاجة الأول</p>
-          <p id="status" class="mt-2 text-xs text-[#5B6B62]">بحمّل الموديل...</p>
-        </section>
+        <h1 class="title" dir="ltr">Content Analysis</h1>
+        <p id="intro" class="subtitle">قيّم مشاعر ونية أي محتوى في ثوانٍ</p>
 
-        <section id="result" class="mb-5 hidden rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6" aria-live="polite">
-          <h2 id="headline" class="mb-5 text-[24px] font-semibold leading-[1.4] text-[#1F2A24] sm:text-[28px]">
-            الميزان: <span id="verdict-value" style="color: #2f7d4f">0%</span> <span id="headline-unit">معلومة</span>
+        <label id="input-label" class="sr-only" for="post-text">النص</label>
+        <textarea id="post-text" class="field" rows="5" placeholder="اكتب محتوى البوست هنا..."></textarea>
+
+        <div class="examples">
+          <button type="button" data-example="0" class="chip">بوست فيه رقم</button>
+          <button type="button" data-example="1" class="chip">بوست كله إحساس</button>
+          <button type="button" data-example="2" class="chip">مقال قصير</button>
+        </div>
+
+        <button id="weigh-btn" type="button" class="analyze" disabled>
+          <span class="spark" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.6L19.5 9.5 13.9 11.4 12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2z"/><path d="M18.5 14.5l.9 2.6 2.6.9-2.6.9-.9 2.6-.9-2.6-2.6-.9 2.6-.9.9-2.6z"/></svg></span><span id="analyze-label">تحليل البوست</span>
+        </button>
+
+        <p id="hint" class="hint">اكتبي حاجة الأول</p>
+        <p id="status" class="status">بحمّل الموديل...</p>
+        <p id="word-count" class="count">0 كلمة</p>
+
+        <section id="result" class="result hidden" aria-live="polite">
+          <h2 id="headline" class="headline">
+            <span id="headline-label">الميزان:</span>
+            <span id="verdict-value">0%</span> <span id="headline-unit">معلومة</span>
           </h2>
-          <div id="gauge" class="relative h-[14px] rounded-[7px] bg-[#EFE3E9]" aria-label="information share">
-            <div id="bar-fill" class="absolute inset-y-0 right-0 rounded-[7px]" style="width: 0%; background-color: #2f7d4f"></div>
-            <div class="absolute -top-1 bottom-[-4px] w-[2px] bg-[#1F2A24]" style="right: 45%"></div>
+          <div id="gauge" class="gauge" aria-label="information share">
+            <div id="bar-fill" class="gauge-fill" style="width: 0%"></div>
+            <div class="gauge-mark" style="right: 45%"></div>
           </div>
-          <div id="threshold-note" class="mt-2 text-left text-[11px] text-[#5B6B62]">55% نقطة التوازن</div>
-          <div class="mt-2 flex justify-between text-[13px] text-[#5B6B62]">
-            <span><span id="lbl-info">معلومة</span> <strong id="info-num" class="font-mono text-[#1F2A24]">0%</strong></span>
-            <span><span id="lbl-emotion">عاطفة</span> <strong id="emotion-num" class="font-mono text-[#1F2A24]">0%</strong></span>
-            <span><span id="lbl-mixed">مختلط</span> <strong id="mixed-num" class="font-mono text-[#1F2A24]">0%</strong></span>
+          <div id="threshold-note" class="threshold">55% نقطة التوازن</div>
+
+          <div class="scores">
+            <span><span id="lbl-info">معلومة</span> <strong id="info-num">0%</strong></span>
+            <span><span id="lbl-emotion">عاطفة</span> <strong id="emotion-num">0%</strong></span>
+            <span><span id="lbl-mixed">مختلط</span> <strong id="mixed-num">0%</strong></span>
           </div>
-          <p id="verdict-line" class="mt-4 text-[15px] font-semibold leading-[1.8]" style="color: #2f7d4f"></p>
+
+          <p id="verdict-line" class="verdict"></p>
           <div id="warning" class="hidden"></div>
-          <div class="mt-6 grid grid-cols-4 gap-1 sm:gap-2">
-            <div id="cell-objective" class="px-1 text-center sm:px-2">
-              <div class="text-xs text-[#5B6B62] sm:text-[13px]" data-cell-label="objective">موضوعي</div>
-              <div class="mt-1 font-mono text-[17px] font-semibold text-[#1F2A24] sm:text-xl"><span class="cell-pct">0%</span></div>
+
+          <div class="cells">
+            <div id="cell-objective" class="cell">
+              <span class="cell-name" data-cell-label="objective">موضوعي</span>
+              <span class="cell-pct">0%</span>
             </div>
-            <div id="cell-positive" class="border-r border-[#DED6C8] px-1 text-center sm:px-2">
-              <div class="text-xs text-[#5B6B62] sm:text-[13px]" data-cell-label="positive">إيجابي</div>
-              <div class="mt-1 font-mono text-[17px] font-semibold text-[#1F2A24] sm:text-xl"><span class="cell-pct">0%</span></div>
+            <div id="cell-positive" class="cell">
+              <span class="cell-name" data-cell-label="positive">إيجابي</span>
+              <span class="cell-pct">0%</span>
             </div>
-            <div id="cell-negative" class="border-r border-[#DED6C8] px-1 text-center sm:px-2">
-              <div class="text-xs text-[#5B6B62] sm:text-[13px]" data-cell-label="negative">سلبي</div>
-              <div class="mt-1 font-mono text-[17px] font-semibold text-[#1F2A24] sm:text-xl"><span class="cell-pct">0%</span></div>
+            <div id="cell-negative" class="cell">
+              <span class="cell-name" data-cell-label="negative">سلبي</span>
+              <span class="cell-pct">0%</span>
             </div>
-            <div id="cell-mixed" class="border-r border-[#DED6C8] px-1 text-center sm:px-2">
-              <div class="text-xs text-[#5B6B62] sm:text-[13px]" data-cell-label="mixed">مختلط</div>
-              <div class="mt-1 font-mono text-[17px] font-semibold text-[#1F2A24] sm:text-xl"><span class="cell-pct">0%</span></div>
+            <div id="cell-mixed" class="cell">
+              <span class="cell-name" data-cell-label="mixed">مختلط</span>
+              <span class="cell-pct">0%</span>
             </div>
           </div>
-          <p class="mt-5 text-xs text-[#5B6B62]">
-            <span id="lbl-conf">ثقة الموديل</span>: <span id="confidence" class="font-mono">0%</span><span id="confidence-note"></span>
-          </p>
-          <p id="long-note" class="mt-2 hidden text-xs leading-[1.8] text-[#B4762A]"></p>
+
+          <p class="conf-line"><span id="lbl-conf">ثقة الموديل</span>: <span id="confidence" class="mono">0%</span><span id="confidence-note"></span></p>
+          <p id="long-note" class="long-note hidden"></p>
         </section>
 
-        <section id="sentences-card" class="mb-5 hidden rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6">
-          <h2 id="sentences-title" class="mb-1 text-lg font-semibold text-[#1F2A24]">جملة جملة</h2>
-          <p id="sentences-sub" class="mb-4 text-xs leading-[1.8] text-[#5B6B62]"></p>
-          <div id="sentence-rows" class="space-y-3"></div>
+        <section id="sentences-card" class="result hidden">
+          <h2 id="sentences-title" class="block-title">جملة جملة</h2>
+          <p id="sentences-sub" class="block-sub"></p>
+          <div id="sentence-rows" class="sentence-rows"></div>
         </section>
 
-        <section id="details" class="mb-5 hidden rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6">
-          <h2 id="details-title" class="mb-4 text-lg font-semibold text-[#1F2A24]">تفاصيل الاحتمالات</h2>
-          <div id="prob-rows" class="space-y-4"></div>
+        <section id="details" class="result hidden">
+          <h2 id="details-title" class="block-title">تفاصيل الاحتمالات</h2>
+          <div id="prob-rows" class="prob-rows"></div>
         </section>
 
-        <section class="mb-8 rounded-[14px] border border-[#DED6C8] bg-white p-5 sm:p-6">
-          <h2 id="examples-title" class="mb-4 text-lg font-semibold text-[#1F2A24]">جرّبي على 3 بوستات</h2>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            <button type="button" data-example="0" class="min-h-10 rounded-[10px] border border-[#14624E] bg-transparent px-3 text-[13px] font-semibold text-[#14624E] transition hover:bg-[#E8F7E9]">بوست فيه رقم</button>
-            <button type="button" data-example="1" class="min-h-10 rounded-[10px] border border-[#14624E] bg-transparent px-3 text-[13px] font-semibold text-[#14624E] transition hover:bg-[#E8F7E9]">بوست كله إحساس</button>
-            <button type="button" data-example="2" class="min-h-10 rounded-[10px] border border-[#14624E] bg-transparent px-3 text-[13px] font-semibold text-[#14624E] transition hover:bg-[#E8F7E9]">بوست إعلان</button>
-          </div>
-        </section>
-
-        <footer class="border-t border-[#DED6C8] pt-5 text-center text-xs leading-[1.8] text-[#5B6B62]">
+        <footer class="foot">
           <span id="footer-line1">Content Analysis · مشروع من بورتفوليو هاجر</span><br />
           <span id="footer-line2">موديل مدرَّب على 9,694 تويتة عربية · شغال بالكامل جوه المتصفح</span>
         </footer>
-      </div>
+      </section>
     </main>
+
     <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.min.js"></script>
     <script src="tok.js"></script>
     <script src="app.js"></script>
+    <script>
+      // خلفية: أيقونات المنصات والقصاصات
+      (function () {
+        const marks = [
+          { g: "f", c: "#1877F2" }, { g: "𝕏", c: "#111" }, { g: "in", c: "#0A66C2" },
+          { g: "▶", c: "#FF0000" }, { g: "♪", c: "#111" }, { g: "◎", c: "#E1306C" },
+          { g: "✈", c: "#229ED9" }, { g: "👻", c: "#FFFC00", t: "#111" }, { g: "@", c: "#111" },
+          { g: "P", c: "#E60023" }, { g: "✆", c: "#25D366" }, { g: "f", c: "#1877F2" },
+          { g: "𝕏", c: "#111" }, { g: "in", c: "#0A66C2" }, { g: "▶", c: "#FF0000" },
+          { g: "♪", c: "#111" }, { g: "✈", c: "#229ED9" }, { g: "P", c: "#E60023" },
+        ];
+        const confetti = ["#F4C542", "#8E7CC3", "#E86A5A", "#4FA3D1", "#7BC47F", "#F2A6C0"];
+        const deco = document.getElementById("deco");
+        const spots = [
+          [4, 6], [16, 3], [31, 8], [47, 4], [63, 7], [78, 5], [92, 9],
+          [7, 26], [93, 24], [3, 48], [96, 46], [6, 68], [94, 66], [10, 88],
+          [30, 92], [52, 95], [72, 90], [90, 88], [22, 60], [80, 40],
+        ];
+        marks.forEach((m, i) => {
+          const spot = spots[i % spots.length];
+          const node = document.createElement("span");
+          node.className = "mark";
+          node.textContent = m.g;
+          node.style.left = spot[0] + "%";
+          node.style.top = spot[1] + "%";
+          node.style.background = m.c;
+          node.style.color = m.t || "#fff";
+          node.style.transform = `rotate(${(i % 5) * 7 - 14}deg)`;
+          node.style.fontSize = 10 + (i % 4) * 3 + "px";
+          deco.appendChild(node);
+        });
+        for (let i = 0; i < 34; i++) {
+          const bit = document.createElement("span");
+          bit.className = "confetti";
+          bit.style.left = Math.round(Math.random() * 100) + "%";
+          bit.style.top = Math.round(Math.random() * 100) + "%";
+          bit.style.background = confetti[i % confetti.length];
+          bit.style.transform = `rotate(${Math.round(Math.random() * 180)}deg)`;
+          bit.style.opacity = (0.25 + Math.random() * 0.45).toFixed(2);
+          deco.appendChild(bit);
+        }
+      })();
+    </script>
   </body>
 </html>
