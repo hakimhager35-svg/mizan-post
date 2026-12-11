@@ -2,7 +2,8 @@
    Four pieces:
    1) WordPiece tokenizer, identical to the one used at training time.
    2) A small Arabic BERT fine-tuned on 9,694 Arabic tweets (ASTD), exported to ONNX int8.
-   3) Sentence splitting, so long text is scored sentence by sentence and then aggregated.
+   3) Sliding windows over the token stream, so long text is scored in model-sized
+      chunks and the chunk scores are aggregated by how many tokens each one holds.
    4) Bilingual UI (Arabic / English) that computes the balance from the four probabilities.
    Everything runs in the browser; there is no server. */
 
@@ -78,18 +79,25 @@ function wordPiece(word) {
   return pieces;
 }
 
-function encode(text, maxLen = 64) {
-  const ids = [VOCAB["[CLS]"]];
+const MAX_LEN = 64;
+
+// The whole text as word pieces, with no truncation. Windows are cut from this
+// stream, so the same text always produces the same windows no matter where its
+// sentence boundaries fall.
+function tokenIds(text) {
+  const ids = [];
   for (const word of preTokenize(normalize(text))) {
-    for (const p of wordPiece(word)) ids.push(VOCAB[p]);
-    if (ids.length >= maxLen - 1) break;
+    for (const p of wordPiece(word)) ids.push(VOCAB[p] ?? VOCAB["[UNK]"]);
   }
-  ids.push(VOCAB["[SEP]"]);
-  const truncated = ids.slice(0, maxLen);
+  return ids;
+}
+
+function encodeIds(contentIds, maxLen = MAX_LEN) {
+  const ids = [VOCAB["[CLS]"]].concat(contentIds.slice(0, maxLen - 2), [VOCAB["[SEP]"]]);
   return {
-    input_ids: BigInt64Array.from(truncated.map((i) => BigInt(i ?? VOCAB["[UNK]"]))),
-    attention_mask: BigInt64Array.from(truncated.map(() => 1n)),
-    length: truncated.length,
+    input_ids: BigInt64Array.from(ids.map((i) => BigInt(i ?? VOCAB["[UNK]"]))),
+    attention_mask: BigInt64Array.from(ids.map(() => 1n)),
+    length: ids.length,
   };
 }
 
@@ -113,8 +121,8 @@ async function loadModel() {
   session = await ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
 }
 
-async function scoreText(text) {
-  const { input_ids, attention_mask, length } = encode(text);
+async function scoreIds(contentIds) {
+  const { input_ids, attention_mask, length } = encodeIds(contentIds);
   const feeds = {
     input_ids: new ort.Tensor("int64", input_ids, [1, length]),
     attention_mask: new ort.Tensor("int64", attention_mask, [1, length]),
@@ -129,8 +137,37 @@ async function scoreText(text) {
   return probs;
 }
 
-// ---------- 3) long text: sentences ----------
+function scoreText(text) {
+  return scoreIds(tokenIds(text));
+}
+
+// ---------- 3) long text: sliding windows ----------
+const WINDOW_TOKENS = 60; // content tokens per window; the model was trained at 64 including [CLS]/[SEP]
+const MAX_WINDOWS = 80;
 const MAX_SENTENCES = 40;
+
+// Cut the token stream into overlapping windows the model can actually read.
+// Overlap is chosen so a normal article is covered end to end within MAX_WINDOWS;
+// only text far longer than that loses coverage, and the loss is reported.
+function buildWindows(ids) {
+  const n = ids.length;
+  if (n === 0) return { windows: [], coverage: 0 };
+  if (n <= WINDOW_TOKENS) return { windows: [{ ids, weight: n }], coverage: 1 };
+  let stride = Math.ceil((n - WINDOW_TOKENS) / (MAX_WINDOWS - 1));
+  stride = Math.max(12, Math.min(stride, WINDOW_TOKENS));
+  const covered = new Uint8Array(n);
+  const windows = [];
+  for (let start = 0; start < n && windows.length < MAX_WINDOWS; start += stride) {
+    const end = Math.min(start + WINDOW_TOKENS, n);
+    const slice = ids.slice(start, end);
+    for (let i = start; i < end; i += 1) covered[i] = 1;
+    windows.push({ ids: slice, weight: slice.length });
+    if (end >= n) break;
+  }
+  let hit = 0;
+  for (let i = 0; i < n; i += 1) hit += covered[i];
+  return { windows, coverage: hit / n };
+}
 
 function splitSentences(text) {
   // split on sentence enders in both languages, and on line breaks
@@ -155,10 +192,13 @@ function splitSentences(text) {
   return out;
 }
 
-function meanProbabilities(list) {
-  const avg = { mixed: 0, objective: 0, positive: 0, negative: 0 };
-  for (const p of list) LABELS.forEach((l) => { avg[l] += p[l] / list.length; });
-  return avg;
+// Aggregate the window scores, weighting each by the tokens it actually holds,
+// so one short emotional line cannot outweigh a long factual paragraph.
+function weightedProbabilities(scored) {
+  const total = scored.reduce((a, s) => a + s.weight, 0) || 1;
+  const out = { mixed: 0, objective: 0, positive: 0, negative: 0 };
+  for (const s of scored) LABELS.forEach((l) => { out[l] += (s.probs[l] * s.weight) / total; });
+  return out;
 }
 
 // ---------- 4) balance ----------
@@ -232,7 +272,7 @@ const COPY = {
       emotional: "النص ده عاطفي جدا، راجعي قبل ما تنشري",
     },
     sentencesTitle: "جملة جملة",
-    sentencesSub: "كل جملة اتقيّمت لوحدها، والميزان فوق متوسطهم. الجمل اللي فيها عاطفة زيادة بتبان بالأحمر.",
+    sentencesSub: "كل جملة لوحدها للتوضيح بس، مش هي اللي بتحسب الميزان فوق. الجمل اللي فيها عاطفة زيادة بتبان بالأحمر.",
     detailsTitle: "تفاصيل الاحتمالات",
     examplesTitle: "جرّبي على 3 بوستات",
     examples: [
@@ -243,7 +283,7 @@ const COPY = {
     footer1: "Content Analysis · مشروع من بورتفوليو هاجر",
     footer2: "موديل مدرَّب على 9,694 تويتة عربية · شغال بالكامل جوه المتصفح",
     words: (n) => `${n} كلمة`,
-    longNote: (n) => `النص ده مقسوم على ${n} جمل.  الموديل اتدرّب على بوستات قصيرة (تويتات)، فالنص الطويل تقريب مش قياس دقيق.`,
+    longNote: (w, cov) => `الموديل اتدرّب على بوستات عربية قصيرة، فالنص الطويل بيتقيّم على ${w} نافذة (كل نافذة لحد 64 توكن) والنتيجة فوق مجمّعة على قد كلام كل نافذة. غطّى ${cov}% من النص.`,
     tooLong: (n) => `النص طويل جدا، فاتحسب أول ${n} جملة بس.`,
     sentenceInfo: "معلومة",
   },
@@ -278,7 +318,7 @@ const COPY = {
       emotional: "This one runs on emotion. Read it once more before you post",
     },
     sentencesTitle: "Sentence by sentence",
-    sentencesSub: "Each sentence was scored on its own; the balance above is their average. Sentences with extra emotion show in red.",
+    sentencesSub: "Each sentence on its own, for orientation. The balance above comes from the window scores, not from averaging these. Sentences with extra emotion show in red.",
     detailsTitle: "Probability breakdown",
     examplesTitle: "Try three examples",
     examples: [
@@ -289,7 +329,7 @@ const COPY = {
     footer1: "Content Analysis · a project from Hager's portfolio",
     footer2: "A model trained on 9,694 Arabic tweets · runs entirely in your browser",
     words: (n) => (n === 1 ? "1 word" : `${n} words`),
-    longNote: (n) => `This text was split into ${n} sentences. The model was trained on short Arabic posts (tweets), so a long text is an approximation, not a precise measurement.`,
+    longNote: (w, cov) => `The model was trained on short Arabic posts, so a long text is scored in ${w} windows of up to 64 tokens, weighted by how much text each window holds. It covered ${cov}% of your text.`,
     tooLong: (n) => `The text is very long, so only the first ${n} sentences were scored.`,
     sentenceInfo: "information",
   },
@@ -389,7 +429,8 @@ function render(data) {
   el("confidence-note").textContent = data.confidence < 50 ? c.confNote : "";
 
   const longNote = el("long-note");
-  const noteText = data.truncated ? c.tooLong(data.truncated) : (data.sentenceCount > 1 ? c.longNote(data.sentenceCount) : "");
+  let noteText = data.windowCount > 1 ? c.longNote(data.windowCount, data.coverage) : "";
+  if (data.truncated) noteText += (noteText ? " " : "") + c.tooLong(data.truncated);
   if (noteText) { longNote.textContent = noteText; longNote.classList.remove("hidden"); }
   else { longNote.textContent = ""; longNote.classList.add("hidden"); }
 
@@ -437,23 +478,31 @@ async function weigh(text) {
   if (!text.trim() || !session) return;
   setBusy(true);
   try {
+    const ids = tokenIds(text);
+    const { windows, coverage } = buildWindows(ids);
+    const scoredWindows = [];
+    for (const w of windows) scoredWindows.push({ probs: await scoreIds(w.ids), weight: w.weight });
+    const overall = weightedProbabilities(scoredWindows);
+    const percents = toPercents(overall);
     let sentences = splitSentences(text);
-    let note = "";
+    let truncated = 0;
     if (sentences.length > MAX_SENTENCES) {
-      note = t().tooLong(MAX_SENTENCES);
+      truncated = MAX_SENTENCES;
       sentences = sentences.slice(0, MAX_SENTENCES);
     }
-    const scored = [];
-    for (const s of sentences) scored.push(await scoreText(s));
-    const overall = meanProbabilities(scored);
-    const percents = toPercents(overall);
+    const sentenceRows = [];
+    for (const s of sentences) {
+      const p = await scoreText(s);
+      sentenceRows.push({ text: s, info: toPercents(p).info });
+    }
     const key = verdictKey(percents);
     const colour = key === "balanced" ? cssColor("--good", "#2F7D4F") : (key === "mixed" || key === "warm") ? cssColor("--warm", "#B4762A") : cssColor("--hot", "#A63D2F");
     const confidence = Math.round(Math.max(overall.objective, overall.positive, overall.negative, overall.mixed) * 100);
     lastResult = {
       percents, verdict: key, color: colour, confidence,
-      sentenceCount: sentences.length, truncated: note ? MAX_SENTENCES : 0,
-      sentences: sentences.map((s, i) => ({ text: s, info: toPercents(scored[i]).info })),
+      sentenceCount: sentences.length, truncated,
+      windowCount: windows.length, coverage: Math.round(coverage * 100), tokens: ids.length,
+      sentences: sentenceRows,
     };
     render(lastResult);
   } catch (e) {
