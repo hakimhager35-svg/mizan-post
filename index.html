@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#F6EFE3" />
+    <meta name="theme-color" content="#FBF9F1" />
     <meta name="description" content="Content Analysis — evaluate sentiment and intent of any content in seconds" />
     <title>Content Analysis</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -112,7 +112,7 @@
       // خلفية: أيقونات المنصات والقصاصات (SVG بسيط بلون واحد)
       (function () {
         const svg = (body) => '<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + body + '</svg>';
-        const text = (t, size) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><text x="12" y="17" text-anchor="middle" font-family="IBM Plex Sans Arabic, Arial, sans-serif" font-size="' + (size || 13) + '" font-weight="700" fill="currentColor">' + t + '</text></svg>';
+        const text = (t, size) => '<svg viewBox="0 0 24 24" width="100%" height="100%"><text x="12" y="17" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="' + (size || 13) + '" font-weight="700" fill="currentColor">' + t + '</text></svg>';
         const ICONS = [
           text('f', 14),                                                    // Facebook
           svg('<path d="M4 4l16 16M20 4L4 20"/>'),                          // X
@@ -127,7 +127,7 @@
           text('P', 14),                                                    // Pinterest
           text('✆', 12)                                                     // phone mark
         ];
-        const confetti = ["#C79A46", "#B08A45", "#9E4630", "#8A7A5F", "#A9762B", "#D8C4A0"];
+        const confetti = ["#F4C542", "#8E7CC3", "#E86A5A", "#4FA3D1", "#7BC47F", "#F2A6C0"];
         window.__PLATFORM_ICONS = ICONS;
         const strip = document.getElementById("marks-strip");
         if (strip) ICONS.forEach((ic) => { const el2 = document.createElement("span"); el2.className = "strip-mark"; el2.innerHTML = ic; strip.appendChild(el2); });
